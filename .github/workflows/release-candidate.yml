@@ -1,0 +1,61 @@
+name: Android release candidate
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.head_ref == 'release/candidate-0.31.10'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm run check:source
+      - run: npm test
+      - run: npm run check:release-version -- 0.31.10
+      - name: Restore existing Android signing key
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$SIGNING_KEYSTORE" || { echo "Existing repository signing secret unavailable"; exit 1; }
+          umask 077
+          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > android/app/debug.keystore
+      - name: Assemble APK with existing repository signing configuration
+        working-directory: android
+        run: bash ./gradlew assembleRelease --no-daemon
+      - name: Verify APK certificate matches last published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.31.9 --repo "$GITHUB_REPOSITORY" --pattern 'Autologika-Android-0.31.9.apk' --output "$RUNNER_TEMP/previous.apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$signer"
+          cert() {
+            "$signer" verify --print-certs "$1" | awk -F ': ' '/certificate SHA-256 digest:/{print $2}'
+          }
+          prev="$(cert "$RUNNER_TEMP/previous.apk")"
+          next="$(cert android/app/build/outputs/apk/release/app-release.apk)"
+          test -n "$prev" && test "$prev" = "$next" || { echo "APK signing certificate mismatch"; exit 1; }
+          echo "APK certificate matches v0.31.9"
+      - name: Collect APK
+        run: |
+          mkdir -p candidate
+          cp android/app/build/outputs/apk/release/app-release.apk candidate/Autologika-Android-0.31.10.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoLogika-Android-0.31.10-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
