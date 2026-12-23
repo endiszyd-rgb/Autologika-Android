@@ -1,6 +1,6 @@
 {
   "name": "autologika-android",
-  "version": "0.31.9",
+  "version": "0.31.10",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
@@ -24,6 +24,7 @@
     "expo-font": "~57.0.4",
     "expo-image-picker": "~57.0.20",
     "expo-intent-launcher": "~57.0.1",
+    "expo-print": "57.0.2",
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.23",
     "expo-speech-recognition": "^57.0.0",
