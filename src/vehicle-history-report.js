@@ -26,9 +26,10 @@ function visitGroups(profile){
  }
  return [...groups.values()].sort((a,b)=>String(b.openedAt||'').localeCompare(String(a.openedAt||''))||b.key.localeCompare(a.key,'pl',{numeric:true}))
 }
+const UNIT={ROBOCIZNA:' h',CZESC:' szt.'}
 function itemQuantity(item){
  if(item.qty==null||str(item.qty)===''||!Number.isFinite(Number(item.qty)))return '—'
- return Number(item.qty).toLocaleString('pl-PL',{maximumFractionDigits:3})+(item.kind==='ROBOCIZNA'?' h':' szt.')
+ return Number(item.qty).toLocaleString('pl-PL',{maximumFractionDigits:3})+(UNIT[item.kind]||'')
 }
 const kindLabel=kind=>KIND[kind]||str(kind).replaceAll('_',' ')||'Pozycja'
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
